@@ -1,5 +1,6 @@
 import 'package:book_reading_tracker/loginPage.dart';
 import 'package:flutter/material.dart';
+import 'package:book_reading_tracker/Services/db.dart';
 
 class Signinpage extends StatefulWidget {
   const Signinpage({super.key});
@@ -73,7 +74,29 @@ class _SigninpageState extends State<Signinpage> {
                     ),
                     const SizedBox(height: 30),
                     ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        String name = usernameCont.text.trim();
+                        String pass = passCont.text.trim();
+                        try{
+                          if(name.isEmpty || pass.isEmpty){
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Fill all the fields")));
+                          }else{
+                            try {
+                             await BooksDataBase.instance.insertUser(name, pass);
+
+                              Navigator.pushReplacement(context,
+                                  MaterialPageRoute(
+                                      builder: (context) => Loginpage()));
+                            }catch(e){
+                              print(e);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text("Something went wrong")));
+                            }
+                          }
+
+                        }catch(e){
+                          debugPrint(e as String?);
+                        }
                         print("Username: ${usernameCont.text}");
                         print("Password: ${passCont.text}");
                       },

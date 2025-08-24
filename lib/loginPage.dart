@@ -1,5 +1,7 @@
+import 'package:book_reading_tracker/home.dart';
 import 'package:book_reading_tracker/signInpage.dart';
 import 'package:flutter/material.dart';
+import 'package:book_reading_tracker/Services/db.dart';
 
 class Loginpage extends StatefulWidget {
   const Loginpage({super.key});
@@ -73,7 +75,30 @@ class _LoginpageState extends State<Loginpage> {
                       ),
                       const SizedBox(height: 25),
                       ElevatedButton(
-                        onPressed: () {},
+
+
+
+                        onPressed: () async {
+                          String user = userNameCont.text.trim();
+                          String pass = passContro.text.trim();
+                          if(user.isEmpty || pass.isEmpty){
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Fill all the fileds")));
+                          }
+                          else {
+                            try {
+                              bool? isValid = await BooksDataBase.instance.LoginUser(user, pass);
+                              if(isValid == true){
+                              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context)=> Homepage()));
+                              }
+                              else{
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Invalid UserName and Password")));
+                              }
+                            }catch(e){
+                              print(e);
+                            }
+                          }
+
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blueAccent,
                           foregroundColor: Colors.white,
@@ -86,7 +111,9 @@ class _LoginpageState extends State<Loginpage> {
                       ),
                       const SizedBox(height: 20),
                       InkWell(
-                        onTap: () {
+                        onTap: (){
+
+
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(builder: (context) => const Signinpage()),
