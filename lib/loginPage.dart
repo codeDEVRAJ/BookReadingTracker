@@ -81,23 +81,33 @@ class _LoginpageState extends State<Loginpage> {
                         onPressed: () async {
                           String user = userNameCont.text.trim();
                           String pass = passContro.text.trim();
+
                           if(user.isEmpty || pass.isEmpty){
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Fill all the fileds")));
-                          }
-                          else {
-                            try {
-                              bool? isValid = await BooksDataBase.instance.LoginUser(user, pass);
-                              if(isValid == true){
-                              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context)=> Homepage()));
-                              }
-                              else{
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Invalid UserName and Password")));
-                              }
-                            }catch(e){
-                              print(e);
-                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Fill all the fields"))
+                            );
+                            return;
                           }
 
+                          try {
+                            bool isValid = await BooksDataBase.instance.LoginUser(user, pass);
+                            if(isValid){
+                              Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(builder: (context)=> Homepage())
+                              );
+                            }
+                            else{
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text("Invalid Username or Password"))
+                              );
+                            }
+                          } catch(e) {
+                            print(e);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Login failed: $e"))
+                            );
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blueAccent,

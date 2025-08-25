@@ -74,42 +74,48 @@ class _SigninpageState extends State<Signinpage> {
                     ),
                     const SizedBox(height: 30),
                     ElevatedButton(
+                      child: Text("Register"),
                       onPressed: () async {
                         String name = usernameCont.text.trim();
                         String pass = passCont.text.trim();
-                        try{
-                          if(name.isEmpty || pass.isEmpty){
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Fill all the fields")));
-                          }else{
-                            try {
-                             await BooksDataBase.instance.insertUser(name, pass);
 
-                              Navigator.pushReplacement(context,
-                                  MaterialPageRoute(
-                                      builder: (context) => Loginpage()));
-                            }catch(e){
+                        try {
+                          if (name.isEmpty || pass.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Fill all the fields"))
+                            );
+                          } else {
+                            // Check if username already exists
+                            bool exists = await BooksDataBase.instance.userExists(name);
+                            if (exists) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text("Username already exists"))
+                              );
+                              return;
+                            }
+
+                            try {
+                              await BooksDataBase.instance.insertUser(name, pass);
+
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text("Registration successful! Please login."))
+                              );
+
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(builder: (context) => Loginpage()),
+                              );
+                            } catch (e) {
                               print(e);
                               ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text("Something went wrong")));
+                                  SnackBar(content: Text("Something went wrong: $e"))
+                              );
                             }
                           }
-
-                        }catch(e){
-                          debugPrint(e as String?);
+                        } catch (e) {
+                          debugPrint(e.toString());
                         }
-                        print("Username: ${usernameCont.text}");
-                        print("Password: ${passCont.text}");
                       },
-                      style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        backgroundColor: Colors.blue.shade800,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 40, vertical: 15),
-                      ),
-                      child: const Text("Register"),
                     ),
                     const SizedBox(height: 20),
                     InkWell(
