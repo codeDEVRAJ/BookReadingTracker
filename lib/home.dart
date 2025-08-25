@@ -1,4 +1,7 @@
+import 'package:book_reading_tracker/BookView.dart';
 import 'package:flutter/material.dart';
+
+import 'Sidemenu.dart';
 
 class Homepage extends StatefulWidget {
   const Homepage({super.key});
@@ -8,77 +11,110 @@ class Homepage extends StatefulWidget {
 }
 
 class _HomepageState extends State<Homepage> {
+  GlobalKey<ScaffoldState> _drawerkey = GlobalKey();
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      endDrawerEnableOpenDragGesture: true,
+      key: _drawerkey,
+      drawer: Sidemenu(),
       backgroundColor: Colors.black, // dark base
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 🔍 Search Bar
-              Container(
-                height: 55,
-                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  color: Colors.grey[900], // dark gray background
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () {},
-                      icon: const Icon(Icons.search, color: Colors.orangeAccent),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        cursorColor: Colors.orangeAccent,
-                        style: const TextStyle(color: Colors.white),
-                        textInputAction: TextInputAction.search,
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: "Search Books",
-                          hintStyle: TextStyle(
-                            color: Colors.grey[500], // better contrast
-                            fontSize: 15,
-                          ),
-                        ),
-                        onSubmitted: (value) {
-                          // TODO: implement search
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.black, Colors.grey],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
 
-              // 📌 Section title
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: Text(
-                  "On Going Books",
-                  style: TextStyle(
-                    color: Colors.greenAccent,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+
+            ),
+    child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 🔍 Search Bar
+                Container(
+                  height: 55,
+                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    color: Colors.grey[900], // dark gray background
+                  ),
+                  child: Container(
+                    margin: EdgeInsets.symmetric(horizontal: 19  ,vertical: 5),
+                    child: Row(
+                      children: [
+
+                        Expanded(
+                          child: TextField(
+
+                          cursorColor: Colors.orangeAccent,
+                          style: const TextStyle(color: Colors.white),
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            prefixIcon: InkWell(
+                              onTap: (){
+                                _drawerkey.currentState!.openDrawer();
+
+                              },
+                                child: Icon( Icons.menu_outlined ,
+                                  color: Colors.white ,
+                                  size: 24 ,) ),
+                            border: InputBorder.none,
+                            hintText: "Search Books",
+
+                            hintStyle: TextStyle(
+                              color: Colors.grey[500], // better contrast
+                              fontSize: 15,
+                            ),
+                          ),
+                          onSubmitted: (value) {
+                            // TODO: implement search
+                          },
+                        ),
+
+                        ),
+
+                        IconButton(
+                            onPressed: () {},
+                            icon: const Icon(Icons.search, color: Colors.orangeAccent),
+                          ),
+
+
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              // 📚 Ongoing books list
-              ShowOnGoingBook(),
+                // 📌 Section title
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Text(
+                    "On Going Books",
+                    style: TextStyle(
+                      color: Colors.greenAccent,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
 
-              // 📌 Divider + Example Book Card
-              Divider(color: Colors.white.withOpacity(0.3), thickness: 0.5),
-              Padding(padding: EdgeInsets.all(12) ,
-              child: Text("Wishlist" , style: TextStyle(color: Colors.redAccent , fontWeight: FontWeight.bold , fontSize: 22),),),
-              WishListBook(),
-              Divider(color: Colors.white.withOpacity(0.3), thickness: 0.5),
-              Padding(padding: EdgeInsets.all(12) ,
-                child: Text("Completed books" , style: TextStyle(color: Colors.yellowAccent , fontWeight: FontWeight.bold , fontSize: 22),),),
-                CompletedBook(),
-            ],
+                // 📚 Ongoing books list
+                ShowOnGoingBook(),
+
+                // 📌 Divider + Example Book Card
+                Divider(color: Colors.white.withOpacity(0.3), thickness: 0.5),
+                Padding(padding: EdgeInsets.all(12) ,
+                child: Text("Wishlist" , style: TextStyle(color: Colors.redAccent , fontWeight: FontWeight.bold , fontSize: 22),),),
+                WishListBook(),
+                Divider(color: Colors.white.withOpacity(0.3), thickness: 0.5),
+                Padding(padding: EdgeInsets.all(12) ,
+                  child: Text("Completed books" , style: TextStyle(color: Colors.yellowAccent , fontWeight: FontWeight.bold , fontSize: 22),),),
+                  CompletedBook(),
+              ],
+            ),
           ),
         ),
       ),
@@ -94,6 +130,7 @@ class _HomepageState extends State<Homepage> {
       itemBuilder: (context, index) {
         return InkWell(
           onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (context) => Bookviews()));
             // TODO: open book details/update page
           },
           child: Container(
