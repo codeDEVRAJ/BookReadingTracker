@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:book_reading_tracker/Model/MyBookModel.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:sqflite/sqflite.dart';
@@ -15,8 +17,17 @@ class BooksDataBase{
      Future<Database?>  _initializeDB(String filepath) async{
        final dbPath = await getDatabasesPath();
        final path = join(dbPath , filepath);
-       return await openDatabase(path , version : 1 , onCreate: _createDB);
+       return await openDatabase(path , version : 2 , onCreate: _createDB , onUpgrade: _onUpgrade);
+
      }
+     Future _onUpgrade(db ,  oldVersion, newVersion) async{
+       if(oldVersion < 2){
+         await db.execute('ALTER TABLE ${BookImpName.Tablename} ADD COLUMN createdAt TEXT');
+         await db.execute('ALTER TABLE ${BookImpName.Tablename} ADD COLUMN id INTEGER');
+         await db.execute('ALTER TABLE ${BookImpName.Tablename} ADD COLUMN url TEXT');
+       }
+     }
+
     Future _createDB(Database db, int version) async {
       await db.execute('''
     CREATE TABLE ${BookImpName.Tablename}(
@@ -24,6 +35,7 @@ class BooksDataBase{
       ${BookImpName.username} TEXT NOT NULL,
       ${BookImpName.password} TEXT NOT NULL,
       ${BookImpName.bookname} TEXT,
+       ${BookImpName.url} TEXT NOT NULL,
       ${BookImpName.page} INTEGER DEFAULT 0,
       ${BookImpName.review} TEXT,
       ${BookImpName.goal} TEXT,
@@ -40,6 +52,7 @@ class BooksDataBase{
         username: username,
         password: password,
         bookname: "", // default empty
+        url : "",
         page: 0, // default 0
         review: "", // default empty
         goal: DateTime.now().add(const Duration(days: 30)), // default 30 days from now
@@ -71,6 +84,30 @@ class BooksDataBase{
       );
       return result.isNotEmpty;
     }
+    Future<booksModel> insertBook(booksModel book) async{
+       final db  = await instance.database;
+     final id = await db!.insert(BookImpName.Tablename, book.toJson());
+     return book.copy(id : id);
+    }
+    Future<List<booksModel>> readBook() async{
+       final db = await instance.database;
+       final orderBy = "${BookImpName.createdAt} ASC";
+       final query_result = await db!.query(BookImpName.Tablename , orderBy: orderBy);
+       print(query_result);
+       return query_result.map((json)=> booksModel.fromJson(json)).toList();
+
+    }
+
+    Future<booksModel?> readSingleBook(int id) async{
+       final db =await instance.database;
+       final map = await db!.query(BookImpName.Tablename , columns: BookImpName.values , where: '${BookImpName.id} = ?', whereArgs: [id] );
+       if(map.isNotEmpty){
+         return booksModel.fromJson(map.first);
+       }else{
+         return null;
+       }
+    }
+
 
 
 }
