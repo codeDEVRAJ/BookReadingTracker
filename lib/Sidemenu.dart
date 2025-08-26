@@ -1,3 +1,5 @@
+import 'package:book_reading_tracker/Favouriates.dart';
+import 'package:book_reading_tracker/settings.dart';
 import 'package:flutter/material.dart';
 
 class Sidemenu extends StatefulWidget {
@@ -61,8 +63,12 @@ class _SidemenuState extends State<Sidemenu> {
               drawerItem(Icons.book, "Completed Books", () {
 
               }),
-              drawerItem(Icons.favorite, "Favorites", () {}),
-              drawerItem(Icons.settings, "Settings", () {}),
+              drawerItem(Icons.favorite, "Favorites", () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => Favouriates()));
+              }),
+              drawerItem(Icons.settings, "Settings", () {
+                Navigator.push(context, MaterialPageRoute(builder: (context)=> SettingsPage()));
+              }),
               const Spacer(),
 
               /// Logout at bottom
