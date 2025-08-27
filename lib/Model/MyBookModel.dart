@@ -1,5 +1,7 @@
+
+
 class BookImpName {
- static final String id = "id";
+ static late final String id = "id";
  static final String username = "username";
  static final String url = "url";
  static final String password = "password";
@@ -34,7 +36,7 @@ class booksModel {
  final int page;
  final String review;
  final DateTime goal;
- final double ReadPro;
+ late final double ReadPro;
  final DateTime createdAt;
 
  booksModel({

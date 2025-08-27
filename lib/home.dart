@@ -16,33 +16,64 @@ class Homepage extends StatefulWidget {
 class _HomepageState extends State<Homepage> {
   GlobalKey<ScaffoldState> _drawerkey = GlobalKey();
   List<booksModel> booksList = [];
+  bool _isLoading = true;
 
-  Future<booksModel> createAbook() async {
-    return await BooksDataBase.instance.insertBook(booksModel(
-        username: "devraj09",
-        password: "devraj09",
-        url: "",
-        bookname: "C programming",
-        page: 250,
-        goal: DateTime(2025, 5, 26),
-        ReadPro: 0.4,
-        createdAt: DateTime.now(),
-        review: "Best book for Beginer"));
+  // Create a sample book only if the database is empty
+  Future<void> _createSampleBookIfNeeded() async {
+    try {
+      final books = await BooksDataBase.instance.readBook();
+      if (books.isEmpty) {
+        await BooksDataBase.instance.insertBook(booksModel(
+            username: "devraj09",
+            password: "devraj09",
+            url: "",
+            bookname: "C programming",
+            page: 250,
+            goal: DateTime(2025, 5, 26),
+            ReadPro: 0.4,
+            createdAt: DateTime.now(),
+            review: "Best book for Beginner"
+        ));
+        print("Sample book created successfully");
+      }
+    } catch (e) {
+      print("Error creating sample book: $e");
+    }
   }
 
-  Future<List<booksModel>> ReadAllBook() async {
-    final Rbooks = await BooksDataBase.instance.readBook();
-    setState(() {
-      booksList = Rbooks;
-    });
-    return Rbooks;
+  Future<void> _loadAllBooks() async {
+    try {
+      setState(() {
+        _isLoading = true;
+      });
+
+      final books = await BooksDataBase.instance.readBook();
+      setState(() {
+        booksList = books;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading books: $e");
+      setState(() {
+        _isLoading = false;
+      });
+
+      // Show error message to user
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Failed to load books: $e")),
+      );
+    }
   }
 
   @override
   void initState() {
     super.initState();
-    createAbook();
-    ReadAllBook();
+    _initializeData();
+  }
+
+  Future<void> _initializeData() async {
+    await _createSampleBookIfNeeded();
+    await _loadAllBooks();
   }
 
   @override
@@ -53,7 +84,6 @@ class _HomepageState extends State<Homepage> {
       drawer: Sidemenu(),
       backgroundColor: Colors.black,
 
-      // ✅ FloatingActionButton moved here (bottom right)
       floatingActionButton: FloatingActionButton(
         backgroundColor: Colors.orangeAccent,
         child: const Icon(Icons.add, color: Colors.white),
@@ -62,12 +92,14 @@ class _HomepageState extends State<Homepage> {
             context,
             MaterialPageRoute(builder: (context) => const Createabookdata()),
           );
-          ReadAllBook(); // refresh when coming back
+          _loadAllBooks(); // refresh when coming back
         },
       ),
 
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator(color: Colors.orangeAccent))
+            : SingleChildScrollView(
           child: Column(
             children: [
               Container(
@@ -186,16 +218,30 @@ class _HomepageState extends State<Homepage> {
   }
 
   Widget ShowOnGoingBook() {
+    if (booksList.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(
+          "No books found. Tap the + button to add one!",
+          style: TextStyle(color: Colors.white54),
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+
     return ListView.builder(
       itemCount: booksList.length,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       itemBuilder: (context, index) {
+        final book = booksList[index];
         return InkWell(
           onTap: () {
             Navigator.push(
-                context, MaterialPageRoute(builder: (context) => Bookviews()));
+              context,
+              MaterialPageRoute(builder: (context) => Bookviews( book: book)),
+            );
           },
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
@@ -206,7 +252,26 @@ class _HomepageState extends State<Homepage> {
             ),
             child: Row(
               children: [
-                ClipRRect(
+                // Use network image if URL is provided, otherwise use asset
+                book.url != null && book.url!.isNotEmpty
+                    ? ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    book.url!,
+                    width: 80,
+                    height: 100,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Image.asset(
+                        "assets/bookAppBackground.jpg",
+                        width: 80,
+                        height: 100,
+                        fit: BoxFit.cover,
+                      );
+                    },
+                  ),
+                )
+                    : ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.asset(
                     "assets/bookAppBackground.jpg",
@@ -232,7 +297,7 @@ class _HomepageState extends State<Homepage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        booksList[index].bookname,
+                        book.bookname ?? "Untitled",
                         style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -240,7 +305,7 @@ class _HomepageState extends State<Homepage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        "Pages: ${booksList[index].page}",
+                        "Pages: ${book.page ?? 0}",
                         style: const TextStyle(
                             color: Colors.blueGrey,
                             fontSize: 12,
@@ -248,17 +313,25 @@ class _HomepageState extends State<Homepage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        "Goal: ${booksList[index].goal}",
+                        "Goal: ${book.goal != null ? "${book.goal!.day}/${book.goal!.month}/${book.goal!.year}" : "Not set"}",
                         style: const TextStyle(
                             color: Colors.blueGrey,
                             fontSize: 12,
                             fontStyle: FontStyle.italic),
                       ),
                       const SizedBox(height: 10),
-                      const LinearProgressIndicator(
-                        value: 0.4,
+                      LinearProgressIndicator(
+                        value: book.ReadPro ?? 0.0,
                         backgroundColor: Colors.white24,
                         color: Colors.orangeAccent,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "${((book.ReadPro ?? 0.0) * 100).toStringAsFixed(1)}% complete",
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -272,13 +345,34 @@ class _HomepageState extends State<Homepage> {
   }
 
   Widget WishListBook() {
+    // You might want to filter books for wishlist based on some criteria
+    final wishlistBooks = booksList.where((book) => book.ReadPro == 0).toList();
+
+    if (wishlistBooks.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(
+          "No books in wishlist",
+          style: TextStyle(color: Colors.white54),
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+
     return ListView.builder(
-      itemCount: 5,
+      itemCount: wishlistBooks.length,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       itemBuilder: (context, index) {
+        final book = wishlistBooks[index];
         return InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => Bookviews(book: book)),
+            );
+          },
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             padding: const EdgeInsets.all(12),
@@ -288,7 +382,25 @@ class _HomepageState extends State<Homepage> {
             ),
             child: Row(
               children: [
-                ClipRRect(
+                book.url != null && book.url!.isNotEmpty
+                    ? ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    book.url!,
+                    width: 80,
+                    height: 100,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Image.asset(
+                        "assets/bookAppBackground.jpg",
+                        width: 80,
+                        height: 100,
+                        fit: BoxFit.cover,
+                      );
+                    },
+                  ),
+                )
+                    : ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.asset(
                     "assets/bookAppBackground.jpg",
@@ -298,11 +410,11 @@ class _HomepageState extends State<Homepage> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      const Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Text(
@@ -315,16 +427,16 @@ class _HomepageState extends State<Homepage> {
                         ],
                       ),
                       Text(
-                        "Sample Book Title",
-                        style: TextStyle(
+                        book.bookname ?? "Untitled",
+                        style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 18),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
-                        "Author : ******",
-                        style: TextStyle(
+                        "Pages: ${book.page ?? 0}",
+                        style: const TextStyle(
                             color: Colors.blueGrey,
                             fontSize: 12,
                             fontWeight: FontWeight.normal),
@@ -341,13 +453,34 @@ class _HomepageState extends State<Homepage> {
   }
 
   Widget CompletedBook() {
+    // Filter completed books (assuming > 95% progress means completed)
+    final completedBooks = booksList.where((book) => (book.ReadPro ?? 0.0) > 0.95).toList();
+
+    if (completedBooks.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(
+          "No completed books yet",
+          style: TextStyle(color: Colors.white54),
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: 5,
+      itemCount: completedBooks.length,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       itemBuilder: (context, index) {
+        final book = completedBooks[index];
         return InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => Bookviews(book: book)),
+            );
+          },
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             padding: const EdgeInsets.all(12),
@@ -356,7 +489,25 @@ class _HomepageState extends State<Homepage> {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(children: [
-              ClipRRect(
+              book.url != null && book.url!.isNotEmpty
+                  ? ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  book.url!,
+                  width: 80,
+                  height: 100,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Image.asset(
+                      "assets/bookAppBackground.jpg",
+                      width: 80,
+                      height: 100,
+                      fit: BoxFit.cover,
+                    );
+                  },
+                ),
+              )
+                  : ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Image.asset(
                   "assets/bookAppBackground.jpg",
@@ -366,15 +517,15 @@ class _HomepageState extends State<Homepage> {
                 ),
               ),
               const SizedBox(width: 16),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         Text(
-                          "Completed Books ",
+                          "Completed",
                           style: TextStyle(
                               color: Colors.yellowAccent,
                               fontSize: 12,
@@ -383,34 +534,34 @@ class _HomepageState extends State<Homepage> {
                       ],
                     ),
                     Text(
-                      "Book Name",
-                      style: TextStyle(
+                      book.bookname ?? "Untitled",
+                      style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                           fontSize: 18),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      "Author : ******",
-                      style: TextStyle(
+                      "Pages: ${book.page ?? 0}",
+                      style: const TextStyle(
                           color: Colors.blueGrey,
                           fontSize: 12,
                           fontWeight: FontWeight.normal),
                     ),
-                    SizedBox(height: 10),
-                    Text(
-                      "Pages",
-                      style: TextStyle(
-                          color: Colors.blueGrey,
-                          fontSize: 12,
-                          fontWeight: FontWeight.normal),
-                    ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     LinearProgressIndicator(
-                      value: 1.0,
+                      value: book.ReadPro ?? 0.0,
                       color: Colors.green,
                       backgroundColor: Colors.white24,
-                    )
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "100% complete",
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               )

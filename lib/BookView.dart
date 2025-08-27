@@ -1,7 +1,12 @@
+import 'package:book_reading_tracker/Model/MyBookModel.dart';
+import 'package:book_reading_tracker/Services/db.dart';
+import 'package:book_reading_tracker/home.dart';
 import 'package:flutter/material.dart';
 
 class Bookviews extends StatefulWidget {
-  const Bookviews({super.key});
+  final booksModel book;
+
+  const Bookviews({super.key, required this.book});
 
   @override
   State<Bookviews> createState() => _BookviewsState();
@@ -9,12 +14,70 @@ class Bookviews extends StatefulWidget {
 
 class _BookviewsState extends State<Bookviews> {
   DateTime? selectedDate;
+  TextEditingController notesController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize notes with existing review if available
+    notesController.text = widget.book.review ?? "";
+  }
+
+  @override
+  void dispose() {
+    notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _deleteBook() async {
+    await BooksDataBase.instance.deleteBook(widget.book.id as int);
+
+    // Close current screen after delete
+    if (mounted) {
+      setState(() {
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Homepage()));
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Book deleted successfully")),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.delete, color: Colors.redAccent),
+              onPressed: () async {
+                // Confirm before deleting
+                bool? confirm = await showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text("Delete Book"),
+                    content: const Text("Are you sure you want to delete this book?"),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text("Cancel"),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text("Delete"),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirm == true) {
+                  await _deleteBook();
+                }
+              },
+            )
+          ],
           elevation: 0,
           iconTheme: const IconThemeData(color: Colors.white),
           title: const Text(
@@ -29,208 +92,316 @@ class _BookviewsState extends State<Bookviews> {
           flexibleSpace: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  Colors.black,     // top
-                  Colors.grey,      // bottom
-                ],
+                colors: [Colors.black, Colors.grey],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
             ),
           ),
-          backgroundColor: Colors.transparent, // shows gradient
+          backgroundColor: Colors.transparent,
         ),
+        body: _buildBody(),
+      ),
+    );
+  }
 
-
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Colors.black, Colors.grey],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+  Widget _buildBody() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.black, Colors.grey],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildBookCover(),
+            const SizedBox(height: 20),
+            Text(
+              widget.book.bookname ?? "Untitled Book",
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 26),
             ),
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Book Cover
-                Stack(
-                  children: [
-                    ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.asset(
+            const SizedBox(height: 6),
+            Text(
+              "Pages: ${widget.book.page ?? 0}",
+              style: const TextStyle(color: Colors.white70, fontSize: 18),
+            ),
+            const SizedBox(height: 20),
+            _buildProgress(),
+            const SizedBox(height: 25),
+            _buildGoalCard(),
+            const SizedBox(height: 20),
+            _buildDatePicker(),
+            const SizedBox(height: 25),
+            _buildNotes(),
+            const SizedBox(height: 25),
+            _buildActionButtons(),
+          ],
+        ),
+      ),
+    );
+  }
 
-                      "assets/bookAppBackground.jpg",
-                      width: double.infinity,
-                      height: 250,
-                      fit: BoxFit.cover,
-                    ),
-
-                  ),
-                    Positioned(
-                      top: 12, // distance from top
-                      right: 12, // distance from right
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.black54, // transparent background
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          icon: Icon(Icons.favorite, color: Colors.red),
-                          onPressed: () {
-                            Navigator.pop(context); // go back
-                          },
-                        ),
-                      ),
-                    ),
-
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Title & Pages
-                Text(
-                  "Book Name",
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 26),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  "Pages: 250",
-                  style: const TextStyle(color: Colors.white70, fontSize: 18),
-                ),
-                const SizedBox(height: 20),
-
-                // Progress
-                Text(
-                  "Reading Progress",
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20),
-                ),
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: 0.5,
-                  backgroundColor: Colors.white24,
-                  color: Colors.orangeAccent,
-                  minHeight: 8,
-                ),
-                const SizedBox(height: 25),
-
-                // Goal & Dates in Card
-                Card(
-                  color: Colors.white12,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("Starting Date: 12 May 2021",
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 16)),
-                        const SizedBox(height: 8),
-                        Text("Goal: Read 20 pages/day",
-                            style: const TextStyle(
-                                color: Colors.white70, fontSize: 16)),
-                        const SizedBox(height: 8),
-                        Text("Target Completion: 06 Jun 2021",
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 16)),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Date Picker
-                Card(
-                  color: Colors.white12,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  child: ListTile(
-                    leading:
-                    const Icon(Icons.calendar_today, color: Colors.white),
-                    title: Text(
-                      selectedDate == null
-                          ? "Select Date"
-                          : "Selected: ${selectedDate!.toLocal()}".split(' ')[0],
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    onTap: () async {
-                      DateTime? pickedDate = await showDatePicker(
-                        context: context,
-                        initialDate: DateTime.now(),
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime(2100),
-                      );
-
-                      if (pickedDate != null) {
-                        setState(() {
-                          selectedDate = pickedDate;
-                        });
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(height: 25),
-
-                // Notes
-                Text(
-                  "Progress Notes",
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      fontSize: 21),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: TextField(
-                    minLines: 4,
-                    maxLines: 8,
-                    cursorColor: Colors.orangeAccent,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      hintText: "Write your progress here...",
-                      hintStyle: TextStyle(color: Colors.white54),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 25),
-
-                // Complete Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.check, color: Colors.white),
-                    label: const Text("Mark as Completed",
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-              ],
+  Widget _buildBookCover() {
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: widget.book.url != null && widget.book.url!.isNotEmpty
+              ? Image.network(
+            widget.book.url!,
+            width: double.infinity,
+            height: 250,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return _buildPlaceholderImage();
+            },
+          )
+              : _buildPlaceholderImage(),
+        ),
+        Positioned(
+          top: 12,
+          right: 12,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.black54,
+              shape: BoxShape.circle,
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.favorite, color: Colors.red),
+              onPressed: () {
+                // TODO: Add to favorites functionality
+              },
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildProgress() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text("Reading Progress",
+            style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 20)),
+        const SizedBox(height: 10),
+        LinearProgressIndicator(
+          value: widget.book.ReadPro ?? 0.0,
+          backgroundColor: Colors.white24,
+          color: Colors.orangeAccent,
+          minHeight: 8,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          "${((widget.book.ReadPro ?? 0.0) * 100).toStringAsFixed(1)}% complete",
+          style: const TextStyle(color: Colors.white70, fontSize: 14),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGoalCard() {
+    return Card(
+      color: Colors.white12,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Starting Date: ${widget.book.createdAt != null ? _formatDate(widget.book.createdAt!) : 'Not set'}",
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Goal: ${widget.book.goal != null ? _formatDate(widget.book.goal!) : 'No goal set'}",
+              style: const TextStyle(color: Colors.white70, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Days remaining: ${_calculateDaysRemaining()}",
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDatePicker() {
+    return Card(
+      color: Colors.white12,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ListTile(
+        leading: const Icon(Icons.calendar_today, color: Colors.white),
+        title: Text(
+          selectedDate == null
+              ? "Select Date to Update Progress"
+              : "Selected: ${_formatDate(selectedDate!)}",
+          style: const TextStyle(color: Colors.white),
+        ),
+        onTap: () async {
+          DateTime? pickedDate = await showDatePicker(
+            context: context,
+            initialDate: DateTime.now(),
+            firstDate: DateTime(2000),
+            lastDate: DateTime(2100),
+          );
+
+          if (pickedDate != null) {
+            setState(() {
+              selectedDate = pickedDate;
+            });
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildNotes() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text("Notes & Review",
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                fontSize: 21)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: TextField(
+            controller: notesController,
+            minLines: 4,
+            maxLines: 8,
+            cursorColor: Colors.orangeAccent,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              hintText: "Write your notes or review here...",
+              hintStyle: TextStyle(color: Colors.white54),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionButtons() {
+    return Row(
+      children: [
+        Expanded(
+          child: ElevatedButton.icon(
+            onPressed: _updateProgress,
+            icon: const Icon(Icons.update, color: Colors.white),
+            label: const Text("Update Progress", style: TextStyle(fontSize: 16)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blue,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: ElevatedButton.icon(
+            onPressed: _markAsCompleted,
+            icon: const Icon(Icons.check, color: Colors.white),
+            label: const Text("Complete", style: TextStyle(fontSize: 16)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPlaceholderImage() {
+    return Container(
+      width: double.infinity,
+      height: 250,
+      color: Colors.grey[800],
+      child: const Icon(Icons.book, color: Colors.white54, size: 64),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    return "${date.day}/${date.month}/${date.year}";
+  }
+
+  String _calculateDaysRemaining() {
+    if (widget.book.goal == null) return "No goal set";
+
+    final now = DateTime.now();
+    final difference = widget.book.goal!.difference(now);
+    final days = difference.inDays;
+
+    if (days < 0) return "Goal passed by ${days.abs()} days";
+    if (days == 0) return "Today is the goal!";
+    return "$days days";
+  }
+
+  void _updateProgress() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Update Progress"),
+        content: const Text("Progress update functionality would go here."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("OK"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _markAsCompleted() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Mark as Completed"),
+        content: const Text("This would mark the book as 100% complete."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                widget.book.ReadPro = 1.0;
+              });
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Book marked as completed!")),
+              );
+            },
+            child: const Text("Confirm"),
+          ),
+        ],
       ),
     );
   }

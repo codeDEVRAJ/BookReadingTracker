@@ -1,4 +1,5 @@
 import 'package:book_reading_tracker/BookView.dart';
+import 'package:book_reading_tracker/Model/MyBookModel.dart';
 import 'package:flutter/material.dart';
 
 class Favouriates extends StatefulWidget {
@@ -9,6 +10,7 @@ class Favouriates extends StatefulWidget {
 }
 
 class _FavouriatesState extends State<Favouriates> {
+  List<booksModel> booksList  = [];
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -63,14 +65,15 @@ class _FavouriatesState extends State<Favouriates> {
             child: Column(
               children: [
                 ListView.builder(
-                  itemCount: 5,
+                  itemCount: booksList.length,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   itemBuilder: (context, index) {
+                    final book = booksList[index];
                     return InkWell(
                       onTap: () {
-                        Navigator.push(context, MaterialPageRoute(builder: (context)=> Bookviews()));
+                        Navigator.push(context, MaterialPageRoute(builder: (context)=> Bookviews(book: book,)));
                       }, // later you can navigate to book details
                       child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 10),

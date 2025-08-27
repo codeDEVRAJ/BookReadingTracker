@@ -1,7 +1,8 @@
 import 'package:book_reading_tracker/Model/MyBookModel.dart';
 import 'package:book_reading_tracker/home.dart';
 import 'package:flutter/material.dart';
-
+import 'loginPage.dart';
+import 'signInpage.dart';
 import 'Services/db.dart';
 
 class Createabookdata extends StatefulWidget {
@@ -14,24 +15,30 @@ class Createabookdata extends StatefulWidget {
 class _CreateabookdataState extends State<Createabookdata> {
   late List<booksModel> booksd = [];
 
-
   var bookname = TextEditingController();
   var pages = TextEditingController();
   var imgurl = TextEditingController();
   var goals = TextEditingController();
   var readPros = TextEditingController();
   var review = TextEditingController();
+
   Future<booksModel> createAbook() async {
+    // Parse the inputs to correct types
+    int pageCount = int.tryParse(pages.text.trim()) ?? 0;
+    double readProgress = double.tryParse(readPros.text.trim()) ?? 0.0;
+    int goalDays = int.tryParse(goals.text.trim()) ?? 0;
+    DateTime goalDate = DateTime.now().add(Duration(days: goalDays));
+
     return await BooksDataBase.instance.insertBook(booksModel(
         username: "devraj09",
         password: "devraj09",
         url: imgurl.text.trim(),
         bookname: bookname.text.trim(),
-        page: pages.text.trim() as int,
-        goal: goals.text.trim() as DateTime,
-        ReadPro: goals.text.trim() as double,
+        page: pageCount,
+        goal: goalDate,
+        ReadPro: readProgress,
         createdAt: DateTime.now(),
-        review: goals.text.trim() ));
+        review: review.text.trim()));
   }
 
   @override
@@ -74,22 +81,22 @@ class _CreateabookdataState extends State<Createabookdata> {
               children: [
                 _buildInput("Book Name", "Enter book name", Icons.book, bookname),
                 const SizedBox(height: 16),
-        
+
                 _buildInput("Total Pages", "Enter total pages", Icons.menu_book, pages, keyboard: TextInputType.number),
                 const SizedBox(height: 16),
-        
+
                 _buildInput("Book Image URL", "Paste image link", Icons.image, imgurl),
                 const SizedBox(height: 16),
-        
-                _buildInput("Goal (days)", "Enter no. of days", Icons.calendar_today, goals, keyboard: TextInputType.number),
+
+                _buildInput("Goal (days)", "Enter no. of pages per days", Icons.calendar_today, goals, keyboard: TextInputType.number),
                 const SizedBox(height: 16),
-        
+
                 _buildInput("Read Progress", "eg: 0.1 , 0.2", Icons.trending_up, readPros, keyboard: TextInputType.number),
                 const SizedBox(height: 16),
-        
+
                 _buildInput("Review", "Write your review", Icons.rate_review, review, maxLines: 3),
                 const SizedBox(height: 24),
-        
+
                 // Save Button
                 SizedBox(
                   width: double.infinity,
@@ -103,17 +110,28 @@ class _CreateabookdataState extends State<Createabookdata> {
                       textStyle: const TextStyle(
                           fontSize: 18, fontWeight: FontWeight.bold),
                     ),
-                    onPressed: () {
-                      setState(() {
-                        try {
-                          createAbook();
-                          print("data save succesfully");
-                          print(bookname.text.trim());
-                          Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Homepage()));
-                        }catch(e){
-                          print(e);
+                    onPressed: () async {
+                      try {
+                        // Validate required fields
+                        if (bookname.text.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text("Book name is required")),
+                          );
+                          return;
                         }
-                      });
+
+                        await createAbook();
+                        print("data save successfully");
+                        Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(builder: (context) => Homepage())
+                        );
+                      } catch(e) {
+                        print("Error saving book: $e");
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Error saving book: $e")),
+                        );
+                      }
                     },
                     child: const Text("Save Book"),
                   ),
