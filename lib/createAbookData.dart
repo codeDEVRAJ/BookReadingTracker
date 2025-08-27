@@ -1,9 +1,8 @@
 import 'package:book_reading_tracker/Model/MyBookModel.dart';
 import 'package:book_reading_tracker/home.dart';
 import 'package:flutter/material.dart';
-import 'loginPage.dart';
-import 'signInpage.dart';
 import 'Services/db.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class Createabookdata extends StatefulWidget {
   const Createabookdata({super.key});
@@ -13,32 +12,37 @@ class Createabookdata extends StatefulWidget {
 }
 
 class _CreateabookdataState extends State<Createabookdata> {
-  late List<booksModel> booksd = [];
-
   var bookname = TextEditingController();
   var pages = TextEditingController();
   var imgurl = TextEditingController();
   var goals = TextEditingController();
   var readPros = TextEditingController();
   var review = TextEditingController();
+  String _status = 'wishlist';
+  bool _isWishlisted = true;
 
-  Future<booksModel> createAbook() async {
-    // Parse the inputs to correct types
+  Future<void> createAbook() async {
+    final prefs = await SharedPreferences.getInstance();
+    final username = prefs.getString('username') ?? '';
+
     int pageCount = int.tryParse(pages.text.trim()) ?? 0;
     double readProgress = double.tryParse(readPros.text.trim()) ?? 0.0;
     int goalDays = int.tryParse(goals.text.trim()) ?? 0;
     DateTime goalDate = DateTime.now().add(Duration(days: goalDays));
 
-    return await BooksDataBase.instance.insertBook(booksModel(
-        username: "devraj09",
-        password: "devraj09",
-        url: imgurl.text.trim(),
-        bookname: bookname.text.trim(),
-        page: pageCount,
-        goal: goalDate,
-        ReadPro: readProgress,
-        createdAt: DateTime.now(),
-        review: review.text.trim()));
+    await BooksDataBase.instance.insertBook(booksModel(
+      username: username,
+      password: '',
+      url: imgurl.text.trim(),
+      bookname: bookname.text.trim(),
+      page: pageCount,
+      goal: goalDate,
+      ReadPro: readProgress,
+      createdAt: DateTime.now(),
+      review: review.text.trim(),
+      status: _status,
+      isWishlisted: _isWishlisted,
+    ));
   }
 
   @override
@@ -54,7 +58,6 @@ class _CreateabookdataState extends State<Createabookdata> {
         iconTheme: const IconThemeData(color: Colors.white),
         centerTitle: true,
         flexibleSpace: Container(
-          height: MediaQuery.of(context).size.height,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
                 colors: [Colors.black, Colors.grey],
@@ -64,7 +67,6 @@ class _CreateabookdataState extends State<Createabookdata> {
         ),
         backgroundColor: Colors.transparent,
       ),
-
       body: SingleChildScrollView(
         child: Container(
           height: MediaQuery.of(context).size.height,
@@ -81,53 +83,72 @@ class _CreateabookdataState extends State<Createabookdata> {
               children: [
                 _buildInput("Book Name", "Enter book name", Icons.book, bookname),
                 const SizedBox(height: 16),
-
                 _buildInput("Total Pages", "Enter total pages", Icons.menu_book, pages, keyboard: TextInputType.number),
                 const SizedBox(height: 16),
-
                 _buildInput("Book Image URL", "Paste image link", Icons.image, imgurl),
                 const SizedBox(height: 16),
-
-                _buildInput("Goal (days)", "Enter no. of pages per days", Icons.calendar_today, goals, keyboard: TextInputType.number),
+                _buildInput("Goal (days)", "Enter no. of days", Icons.calendar_today, goals, keyboard: TextInputType.number),
                 const SizedBox(height: 16),
-
                 _buildInput("Read Progress", "eg: 0.1 , 0.2", Icons.trending_up, readPros, keyboard: TextInputType.number),
                 const SizedBox(height: 16),
-
                 _buildInput("Review", "Write your review", Icons.rate_review, review, maxLines: 3),
+                const SizedBox(height: 16),
+                Card(
+                  color: Colors.black.withOpacity(0.3),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  elevation: 4,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: DropdownButtonFormField<String>(
+                      value: _status,
+                      decoration: const InputDecoration(
+                        labelText: 'Book Status',
+                        labelStyle: TextStyle(color: Colors.white),
+                        icon: Icon(Icons.bookmark, color: Colors.white),
+                        border: InputBorder.none,
+                      ),
+                      style: const TextStyle(color: Colors.white),
+                      dropdownColor: Colors.grey[800],
+                      items: ['wishlist', 'ongoing', 'completed']
+                          .map((status) => DropdownMenuItem(
+                        value: status,
+                        child: Text(status.capitalize()),
+                      ))
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _status = value!;
+                          _isWishlisted = value == 'wishlist';
+                        });
+                      },
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 24),
-
-                // Save Button
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                       backgroundColor: Colors.black,
                       foregroundColor: Colors.white,
-                      textStyle: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.bold),
+                      textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     onPressed: () async {
                       try {
-                        // Validate required fields
                         if (bookname.text.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text("Book name is required")),
                           );
                           return;
                         }
-
                         await createAbook();
-                        print("data save successfully");
                         Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(builder: (context) => Homepage())
                         );
                       } catch(e) {
-                        print("Error saving book: $e");
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text("Error saving book: $e")),
                         );
@@ -144,7 +165,6 @@ class _CreateabookdataState extends State<Createabookdata> {
     );
   }
 
-  // ✅ Modern styled TextField with label + icon
   Widget _buildInput(
       String label,
       String hint,
@@ -176,5 +196,11 @@ class _CreateabookdataState extends State<Createabookdata> {
         ),
       ),
     );
+  }
+}
+
+extension StringExtension on String {
+  String capitalize() {
+    return "${this[0].toUpperCase()}${substring(1)}";
   }
 }

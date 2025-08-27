@@ -2,6 +2,7 @@ import 'package:book_reading_tracker/home.dart';
 import 'package:book_reading_tracker/signInpage.dart';
 import 'package:flutter/material.dart';
 import 'package:book_reading_tracker/Services/db.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class Loginpage extends StatefulWidget {
   const Loginpage({super.key});
@@ -20,24 +21,19 @@ class _LoginpageState extends State<Loginpage> {
       body: SafeArea(
         child: Stack(
           children: [
-            // Background with flip
             Transform(
               alignment: Alignment.center,
-              transform: Matrix4.identity()..scale(-1.0, 1.0, 1.0), // flip horizontally
+              transform: Matrix4.identity()..scale(-1.0, 1.0, 1.0),
               child: Image.asset(
-                "assets/bookAppBackground.jpg", // same as SignInPage
+                "assets/bookAppBackground.jpg",
                 fit: BoxFit.cover,
                 width: double.infinity,
                 height: double.infinity,
               ),
             ),
-
-            // Optional dark overlay for readability
             Container(
               color: Colors.black.withOpacity(0.3),
             ),
-
-            // Login Card
             Center(
               child: Card(
                 color: Colors.white.withOpacity(0.9),
@@ -75,9 +71,6 @@ class _LoginpageState extends State<Loginpage> {
                       ),
                       const SizedBox(height: 25),
                       ElevatedButton(
-
-
-
                         onPressed: () async {
                           String user = userNameCont.text.trim();
                           String pass = passContro.text.trim();
@@ -92,18 +85,18 @@ class _LoginpageState extends State<Loginpage> {
                           try {
                             bool isValid = await BooksDataBase.instance.LoginUser(user, pass);
                             if(isValid){
+                              final prefs = await SharedPreferences.getInstance();
+                              await prefs.setString('username', user);
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(builder: (context)=> Homepage())
                               );
-                            }
-                            else{
+                            } else {
                               ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text("Invalid Username or Password"))
                               );
                             }
                           } catch(e) {
-                            print(e);
                             ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text("Login failed: $e"))
                             );
@@ -122,8 +115,6 @@ class _LoginpageState extends State<Loginpage> {
                       const SizedBox(height: 20),
                       InkWell(
                         onTap: (){
-
-
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(builder: (context) => const Signinpage()),

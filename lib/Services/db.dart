@@ -1,6 +1,7 @@
 import 'package:book_reading_tracker/Model/MyBookModel.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class BooksDataBase {
   static final BooksDataBase instance = BooksDataBase._init();
@@ -16,25 +17,29 @@ class BooksDataBase {
   Future<Database> _initializeDB(String filepath) async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filepath);
-    return await openDatabase(path, version: 2, onCreate: _createDB, onUpgrade: _onUpgrade);
+    return await openDatabase(path, version: 3, onCreate: _createDB, onUpgrade: _onUpgrade);
   }
 
   Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
-      // Check if columns exist before adding them
       try {
         await db.execute('ALTER TABLE ${BookImpName.Tablename} ADD COLUMN createdAt TEXT');
       } catch (e) {
         print("Column createdAt may already exist: $e");
       }
-
       try {
         await db.execute('ALTER TABLE ${BookImpName.Tablename} ADD COLUMN url TEXT');
       } catch (e) {
         print("Column url may already exist: $e");
       }
-
-      // Note: id column should already exist as PRIMARY KEY, no need to add it
+    }
+    if (oldVersion < 3) {
+      try {
+        await db.execute('ALTER TABLE ${BookImpName.Tablename} ADD COLUMN status TEXT DEFAULT "wishlist"');
+        await db.execute('ALTER TABLE ${BookImpName.Tablename} ADD COLUMN ${BookImpName.isWishlisted} INTEGER DEFAULT 0');
+      } catch (e) {
+        print("Columns status/isWishlisted may already exist: $e");
+      }
     }
   }
 
@@ -50,27 +55,28 @@ class BooksDataBase {
       ${BookImpName.review} TEXT,
       ${BookImpName.goal} TEXT,
       ${BookImpName.ReadPro} REAL DEFAULT 0,
-      ${BookImpName.createdAt} TEXT
+      ${BookImpName.createdAt} TEXT,
+      ${BookImpName.status} TEXT DEFAULT 'wishlist',
+      ${BookImpName.isWishlisted} INTEGER DEFAULT 0
     )
   ''');
   }
 
   Future<int> insertUser(String username, String password) async {
     final db = await database;
-
-    // Create a new user with default values
     final newUser = booksModel(
       username: username,
       password: password,
-      bookname: "", // default empty
+      bookname: "",
       url: "",
-      page: 0, // default 0
-      review: "", // default empty
-      goal: DateTime.now().add(const Duration(days: 30)), // default 30 days from now
-      ReadPro: 0.0, // default 0%
+      page: 0,
+      review: "",
+      goal: DateTime.now().add(const Duration(days: 30)),
+      ReadPro: 0.0,
       createdAt: DateTime.now(),
+      status: 'wishlist',
+      isWishlisted: false,
     );
-
     return await db.insert(
       BookImpName.Tablename,
       newUser.toJson(),
@@ -104,11 +110,15 @@ class BooksDataBase {
     return book.copy(id: id);
   }
 
-  Future<List<booksModel>> readBook() async {
+  Future<List<booksModel>> readBooksForUser(String username) async {
     final db = await database;
     final orderBy = "${BookImpName.createdAt} ASC";
-    final query_result = await db.query(BookImpName.Tablename, orderBy: orderBy);
-    print(query_result);
+    final query_result = await db.query(
+      BookImpName.Tablename,
+      where: '${BookImpName.username} = ?',
+      whereArgs: [username],
+      orderBy: orderBy,
+    );
     return query_result.map((json) => booksModel.fromJson(json)).toList();
   }
 
@@ -121,9 +131,8 @@ class BooksDataBase {
     );
     if (map.isNotEmpty) {
       return booksModel.fromJson(map.first);
-    } else {
-      return null;
     }
+    return null;
   }
 
   Future<int> updateBook(booksModel book) async {
@@ -131,7 +140,6 @@ class BooksDataBase {
     if (book.id == null) {
       throw Exception("Book must have an id to update");
     }
-
     return await db.update(
       BookImpName.Tablename,
       book.toJson(),
@@ -149,7 +157,6 @@ class BooksDataBase {
     );
   }
 
-  // Close the database
   Future close() async {
     final db = await database;
     db.close();

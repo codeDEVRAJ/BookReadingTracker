@@ -1,110 +1,108 @@
-
-
 class BookImpName {
- static late final String id = "id";
- static final String username = "username";
- static final String url = "url";
- static final String password = "password";
- static final String bookname = "bookname";
- static final String page = "page";
- static final String createdAt = "createdAt";
- static final String goal = "goal";
- static final String review = "review";
- static final String Tablename = "books";
- static final String ReadPro = "ReadPro";
-
- static final List<String> values = [
-  id,
-  username,
-  password,
-  bookname,
-  url,
-  page,
-  createdAt,
-  goal,
-  ReadPro,
-  review,
- ];
+ static const String Tablename = 'Books';
+ static const String id = 'id';
+ static const String username = 'username';
+ static const String password = 'password';
+ static const String bookname = 'bookname';
+ static const String url = 'url';
+ static const String page = 'page';
+ static const String review = 'review';
+ static const String goal = 'goal';
+ static const String ReadPro = 'ReadPro';
+ static const String createdAt = 'createdAt';
+ static const String status = 'status';
+ static const String isWishlisted = 'isWishlisted';
 }
 
 class booksModel {
  final int? id;
  final String username;
- final String? url;
  final String password;
- final String bookname;
- final int page;
- final String review;
- final DateTime goal;
- late final double ReadPro;
- final DateTime createdAt;
+ final String? bookname;
+ final String? url;
+ final int? page;
+ final String? review;
+ final DateTime? goal;
+ final double? ReadPro;
+ final DateTime? createdAt;
+ final String? status;
+ final bool isWishlisted;
 
  booksModel({
   this.id,
   required this.username,
-  required this.url,
   required this.password,
-  required this.bookname,
-  required this.page,
-  required this.goal,
-  required this.ReadPro,
-  required this.createdAt,
-  required this.review,
+  this.bookname,
+  this.url,
+  this.page,
+  this.review,
+  this.goal,
+  this.ReadPro,
+  this.createdAt,
+  this.status = 'wishlist',
+  this.isWishlisted = false,
  });
 
  booksModel copy({
   int? id,
-  String? bookname,
-  String? password,
   String? username,
+  String? password,
+  String? bookname,
   String? url,
-  String? review,
-  double? ReadPro,
   int? page,
-  DateTime? createdAt,
+  String? review,
   DateTime? goal,
- }) {
-  return booksModel(
-   id: id ?? this.id,
-   username: username ?? this.username,
-   password: password ?? this.password,
-   url: url ?? this.url,
-   bookname: bookname ?? this.bookname,
-   page: page ?? this.page,
-   goal: goal ?? this.goal,
-   ReadPro: ReadPro ?? this.ReadPro,
-   createdAt: createdAt ?? this.createdAt,
-   review: review ?? this.review,
-  );
- }
+  double? ReadPro,
+  DateTime? createdAt,
+  String? status,
+  bool? isWishlisted,
+ }) =>
+     booksModel(
+      id: id ?? this.id,
+      username: username ?? this.username,
+      password: password ?? this.password,
+      bookname: bookname ?? this.bookname,
+      url: url ?? this.url,
+      page: page ?? this.page,
+      review: review ?? this.review,
+      goal: goal ?? this.goal,
+      ReadPro: ReadPro ?? this.ReadPro,
+      createdAt: createdAt ?? this.createdAt,
+      status: status ?? this.status,
+      isWishlisted: isWishlisted ?? this.isWishlisted,
+     );
 
- static booksModel fromJson(Map<String, Object?> json) {
-  return booksModel(
-   id: json[BookImpName.id] as int?,
-   username: json[BookImpName.username] as String,
-   url: json[BookImpName.url] as String?,
-   password: json[BookImpName.password] as String,
-   bookname: json[BookImpName.bookname] as String,
-   page: json[BookImpName.page] as int,
-   ReadPro: (json[BookImpName.ReadPro] as num).toDouble(),
-   goal: DateTime.parse(json[BookImpName.goal] as String),
-   createdAt: DateTime.parse(json[BookImpName.createdAt] as String),
-   review: json[BookImpName.review] as String,
-  );
- }
+ Map<String, Object?> toJson() => {
+  BookImpName.id: id,
+  BookImpName.username: username,
+  BookImpName.password: password,
+  BookImpName.bookname: bookname,
+  BookImpName.url: url,
+  BookImpName.page: page,
+  BookImpName.review: review,
+  BookImpName.goal: goal?.toIso8601String(),
+  BookImpName.ReadPro: ReadPro,
+  BookImpName.createdAt: createdAt?.toIso8601String(),
+  BookImpName.status: status,
+  BookImpName.isWishlisted: isWishlisted ? 1 : 0,
+ };
 
- Map<String, Object?> toJson() {
-  return {
-   BookImpName.id: id,
-   BookImpName.bookname: bookname,
-   BookImpName.username: username,
-   BookImpName.url: url,
-   BookImpName.password: password,
-   BookImpName.page: page,
-   BookImpName.ReadPro: ReadPro,
-   BookImpName.createdAt: createdAt.toIso8601String(),
-   BookImpName.review: review,
-   BookImpName.goal: goal.toIso8601String(),
-  };
- }
+ static booksModel fromJson(Map<String, Object?> json) => booksModel(
+  id: json[BookImpName.id] as int?,
+  username: json[BookImpName.username] as String,
+  password: json[BookImpName.password] as String,
+  bookname: json[BookImpName.bookname] as String?,
+  url: json[BookImpName.url] as String?,
+  page: json[BookImpName.page] as int?,
+  review: json[BookImpName.review] as String?,
+  goal: json[BookImpName.goal] == null
+      ? null
+      : DateTime.parse(json[BookImpName.goal] as String),
+  ReadPro: json[BookImpName.ReadPro] as double?,
+  createdAt: json[BookImpName.createdAt] == null
+      ? null
+      : DateTime.parse(json[BookImpName.createdAt] as String),
+  status: json[BookImpName.status] as String? ?? 'wishlist',
+  isWishlisted: (json[BookImpName.isWishlisted] as int? ?? 0) == 1,
+ );
 }

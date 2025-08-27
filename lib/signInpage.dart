@@ -23,7 +23,7 @@ class _SigninpageState extends State<Signinpage> {
               image: AssetImage("assets/bookAppBackground.jpg"),
               fit: BoxFit.cover,
               colorFilter: ColorFilter.mode(
-                Colors.black54, // darkens background for readability
+                Colors.black54,
                 BlendMode.darken,
               ),
             ),
@@ -35,11 +35,11 @@ class _SigninpageState extends State<Signinpage> {
                 borderRadius: BorderRadius.circular(20),
               ),
               elevation: 10,
-              color: Colors.white.withOpacity(0.85), // transparent glass-like
+              color: Colors.white.withOpacity(0.85),
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min, // keeps card compact
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       "Sign Up",
@@ -85,7 +85,6 @@ class _SigninpageState extends State<Signinpage> {
                                 SnackBar(content: Text("Fill all the fields"))
                             );
                           } else {
-                            // Check if username already exists
                             bool exists = await BooksDataBase.instance.userExists(name);
                             if (exists) {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -96,17 +95,14 @@ class _SigninpageState extends State<Signinpage> {
 
                             try {
                               await BooksDataBase.instance.insertUser(name, pass);
-
                               ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text("Registration successful! Please login."))
                               );
-
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(builder: (context) => Loginpage()),
                               );
                             } catch (e) {
-                              print(e);
                               ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text("Something went wrong: $e"))
                               );

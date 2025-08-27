@@ -15,33 +15,55 @@ class Bookviews extends StatefulWidget {
 class _BookviewsState extends State<Bookviews> {
   DateTime? selectedDate;
   TextEditingController notesController = TextEditingController();
+  TextEditingController progressController = TextEditingController();
+  String? _status;
 
   @override
   void initState() {
     super.initState();
-    // Initialize notes with existing review if available
     notesController.text = widget.book.review ?? "";
+    progressController.text = (widget.book.ReadPro ?? 0.0).toString();
+    _status = widget.book.status;
   }
 
   @override
   void dispose() {
     notesController.dispose();
+    progressController.dispose();
     super.dispose();
   }
 
   Future<void> _deleteBook() async {
     await BooksDataBase.instance.deleteBook(widget.book.id as int);
-
-    // Close current screen after delete
     if (mounted) {
-      setState(() {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Homepage()));
-      });
-
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Homepage()));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Book deleted successfully")),
       );
     }
+  }
+
+  Future<void> _updateBook() async {
+    double newProgress = double.tryParse(progressController.text) ?? widget.book.ReadPro ?? 0.0;
+    String newStatus = _status ?? widget.book.status ?? 'wishlist';
+    if (newProgress >= 1.0) {
+      newStatus = 'completed';
+    } else if (newProgress > 0.0 && newStatus == 'wishlist') {
+      newStatus = 'ongoing';
+    }
+
+    final updatedBook = widget.book.copy(
+      ReadPro: newProgress,
+      review: notesController.text,
+      status: newStatus,
+      goal: selectedDate ?? widget.book.goal,
+    );
+
+    await BooksDataBase.instance.updateBook(updatedBook);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Book updated successfully")),
+    );
+    Navigator.pop(context);
   }
 
   @override
@@ -53,7 +75,6 @@ class _BookviewsState extends State<Bookviews> {
             IconButton(
               icon: const Icon(Icons.delete, color: Colors.redAccent),
               onPressed: () async {
-                // Confirm before deleting
                 bool? confirm = await showDialog(
                   context: context,
                   builder: (context) => AlertDialog(
@@ -71,7 +92,6 @@ class _BookviewsState extends State<Bookviews> {
                     ],
                   ),
                 );
-
                 if (confirm == true) {
                   await _deleteBook();
                 }
@@ -140,6 +160,8 @@ class _BookviewsState extends State<Bookviews> {
             const SizedBox(height: 20),
             _buildDatePicker(),
             const SizedBox(height: 25),
+            _buildStatusPicker(),
+            const SizedBox(height: 25),
             _buildNotes(),
             const SizedBox(height: 25),
             _buildActionButtons(),
@@ -175,9 +197,26 @@ class _BookviewsState extends State<Bookviews> {
               shape: BoxShape.circle,
             ),
             child: IconButton(
-              icon: const Icon(Icons.favorite, color: Colors.red),
-              onPressed: () {
-                // TODO: Add to favorites functionality
+              icon: Icon(
+                widget.book.isWishlisted ? Icons.favorite : Icons.favorite_border,
+                color: Colors.red,
+              ),
+              onPressed: () async {
+                final newStatus = widget.book.isWishlisted ? 'ongoing' : 'wishlist';
+                await BooksDataBase.instance.updateBook(
+                  widget.book.copy(
+                    isWishlisted: !widget.book.isWishlisted,
+                    status: newStatus,
+                  ),
+                );
+                setState(() {});
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => Bookviews(book: widget.book.copy(
+                    isWishlisted: !widget.book.isWishlisted,
+                    status: newStatus,
+                  ))),
+                );
               },
             ),
           ),
@@ -195,6 +234,21 @@ class _BookviewsState extends State<Bookviews> {
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 20)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: progressController,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            labelText: "Progress (0.0 - 1.0)",
+            labelStyle: const TextStyle(color: Colors.white70),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            filled: true,
+            fillColor: Colors.white.withOpacity(0.1),
+          ),
+        ),
         const SizedBox(height: 10),
         LinearProgressIndicator(
           value: widget.book.ReadPro ?? 0.0,
@@ -248,7 +302,7 @@ class _BookviewsState extends State<Bookviews> {
         leading: const Icon(Icons.calendar_today, color: Colors.white),
         title: Text(
           selectedDate == null
-              ? "Select Date to Update Progress"
+              ? "Select Goal Date"
               : "Selected: ${_formatDate(selectedDate!)}",
           style: const TextStyle(color: Colors.white),
         ),
@@ -259,13 +313,44 @@ class _BookviewsState extends State<Bookviews> {
             firstDate: DateTime(2000),
             lastDate: DateTime(2100),
           );
-
           if (pickedDate != null) {
             setState(() {
               selectedDate = pickedDate;
             });
           }
         },
+      ),
+    );
+  }
+
+  Widget _buildStatusPicker() {
+    return Card(
+      color: Colors.white12,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: DropdownButtonFormField<String>(
+          value: _status,
+          decoration: const InputDecoration(
+            labelText: 'Book Status',
+            labelStyle: TextStyle(color: Colors.white),
+            icon: Icon(Icons.bookmark, color: Colors.white),
+            border: InputBorder.none,
+          ),
+          style: const TextStyle(color: Colors.white),
+          dropdownColor: Colors.grey[800],
+          items: ['wishlist', 'ongoing', 'completed']
+              .map((status) => DropdownMenuItem(
+            value: status,
+            child: Text(status[0].toUpperCase() + status.substring(1)),
+          ))
+              .toList(),
+          onChanged: (value) {
+            setState(() {
+              _status = value!;
+            });
+          },
+        ),
       ),
     );
   }
@@ -308,9 +393,9 @@ class _BookviewsState extends State<Bookviews> {
       children: [
         Expanded(
           child: ElevatedButton.icon(
-            onPressed: _updateProgress,
+            onPressed: _updateBook,
             icon: const Icon(Icons.update, color: Colors.white),
-            label: const Text("Update Progress", style: TextStyle(fontSize: 16)),
+            label: const Text("Update Book", style: TextStyle(fontSize: 16)),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.blue,
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -352,30 +437,12 @@ class _BookviewsState extends State<Bookviews> {
 
   String _calculateDaysRemaining() {
     if (widget.book.goal == null) return "No goal set";
-
     final now = DateTime.now();
     final difference = widget.book.goal!.difference(now);
     final days = difference.inDays;
-
     if (days < 0) return "Goal passed by ${days.abs()} days";
     if (days == 0) return "Today is the goal!";
     return "$days days";
-  }
-
-  void _updateProgress() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Update Progress"),
-        content: const Text("Progress update functionality would go here."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("OK"),
-          ),
-        ],
-      ),
-    );
   }
 
   void _markAsCompleted() {
@@ -383,20 +450,27 @@ class _BookviewsState extends State<Bookviews> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text("Mark as Completed"),
-        content: const Text("This would mark the book as 100% complete."),
+        content: const Text("This will mark the book as 100% complete."),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text("Cancel"),
           ),
           TextButton(
-            onPressed: () {
-              setState(() {
-                widget.book.ReadPro = 1.0;
-              });
+            onPressed: () async {
+              await BooksDataBase.instance.updateBook(
+                widget.book.copy(
+                  ReadPro: 1.0,
+                  status: 'completed',
+                ),
+              );
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text("Book marked as completed!")),
+              );
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => Homepage()),
               );
             },
             child: const Text("Confirm"),
